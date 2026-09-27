@@ -45,8 +45,9 @@ temp_*.json
 /app/schemas/
 
 # BEGIN shared-cursor-rules-projections
-# Hardlinks from E:/shared-cursor-rules. Commit only in that SOT repo.
+# Projections from E:/shared (cursor-rules + skills + agents). Commit only in that SOT repo.
 # Managed by ensure-projection-gitignore.ps1 (called from sync-rules.ps1).
+.cursor/rules/admin-elevation.mdc
 .cursor/rules/coding-patterns.mdc
 .cursor/rules/communication-style.mdc
 .cursor/rules/dev-tool-tips.mdc
@@ -65,4 +66,47 @@ temp_*.json
 .cursor/rules/prefer-reusable-scripts.mdc
 .cursor/rules/same-worktree-coordinate.mdc
 .cursor/rules/youdao-note-listing-size.mdc
+.cursor/skills/agent-harness/
+.cursor/skills/agent-thread/
+.cursor/skills/asset-inventory/
+.cursor/skills/auto-diary/
+.cursor/skills/claude-code-thread/
+.cursor/skills/code-review/
+.cursor/skills/daily-diary-update/
+.cursor/skills/diary-annotation/
+.cursor/skills/fan-control/
+.cursor/skills/gmail-ops/
+.cursor/skills/harness-audit/
+.cursor/skills/harness-change/
+.cursor/skills/harness-retrospective/
+.cursor/skills/jira-ops/
+.cursor/skills/l3-ingest-data/
+.cursor/skills/l3-memory-client/
+.cursor/skills/l3-memory-ops/
+.cursor/skills/legado-book-source/
+.cursor/skills/legado-book-source-repair/
+.cursor/skills/legado-change-source-test/
+.cursor/skills/legado-video-source-repair/
+.cursor/skills/manage-tasks/
+.cursor/skills/md-to-gdoc/
+.cursor/skills/multi-agent-coordinate/
+.cursor/skills/multi-agent-skill/
+.cursor/skills/pe-task-runner/
+.cursor/skills/pre-commit-review/
+.cursor/skills/resource-control/
+.cursor/skills/script-governance/
+.cursor/skills/stocks-intent-acceptance/
+.cursor/skills/substantive-doc-review/
+.cursor/skills/summarize-commits/
+.cursor/skills/task-management/
+.cursor/skills/trip-route-map/
+.cursor/skills/weekly-diary-backfill/
+.cursor/skills/window-flash-triage/
+.cursor/skills/youdao-sync/
+.cursor/skills/zicard-e2e-verify/
+.cursor/skills/zicard-usage/
+.cursor/skills/zicard-usage-readout/
+.cursor/skills/zicard-usage-unseal/
+.cursor/agents/code-reviewer.md
+.cursor/agents/verifier.md
 # END shared-cursor-rules-projections
