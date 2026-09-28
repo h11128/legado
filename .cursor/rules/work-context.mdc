@@ -1,0 +1,39 @@
+# Work Context
+
+## Entry: agent must device-verify before claiming done
+
+- User (2026-08-09): **每次做完改动都要自己真机实测**，不要只写脚本/单测就收工。
+- Legado UI / 段评 / 阅读改动：优先 `python scripts/rfc004-run-acceptance.py`（或该域现有一键脚本）；无脚本则 adb + 手搓最短路径，证据进 `temp/` 或 guide。
+- 书源修/建：仍按 `book-source-repair-discipline`（校验成功才算 fixed/created）。
+- 宣称「好了 / 已修 / PASS」前必须有本轮设备证据（ACCEPTANCE.json / 校验成功 / 等价截图+log）。
+
+## Entry: author placeholder smart-merge (RFC-003)
+
+- User (2026-08-08): 空/佚名不当单独作者；同书名唯一真实作者则智能合并；有歧义不猜。
+- User (2026-08-13): **不合并/删除现有书架书**；以后加入的可以合并。
+- Search: 展示合并；`|S|==1` 时点击 URL 用真名作者那条。
+- Search/explore bulk add: 新佚名且架上已有唯一网页真名 → 不插入；新真名插入、旧佚名保留；不 REPLACE 本地书。
+- BookInfo 详情：传入 URL 保持页面所有权；`inBookshelf` 只问本 URL 是否正式在架。加架时弱作者遇唯一网页真名则跳过插入，不把页面切到另一本。
+- 不要再做 `identityOnShelf` / `urlOnShelf` 双旗标，也不要给佚名行做 `weak:` 绿点。目录/阅读临时落库不是加架。
+- **推 PR #732 前：** 打开 skill `legado-upstream-review-sim`，按 mgz0227 的固定头路径走一遍（架上 A → 打开 B → 点目录/阅读，并读终点 ViewModel 实际查什么）。不要把 helper 单测绿当成可推。
+- User (2026-08-15): **范围冻结** = 展示合并 + 弱作者跳过插入。不要再扩 Room/DAO。对照全部审查按 L2/L3 收。Harness：推前必须先交 `legado-upstream-review-sim` 的固定头文本，不能用普通 code-reviewer 代替。本地：`.cursor/notes/2026-08-15-pr732-review-levels.md`、`.cursor/notes/2026-08-15-pr732-harness-retro.md`。
+- User (2026-08-15): 应对审查先对照**本 PR 自己的 scope**（合成 + 跳过插 + 详情认本 URL）。他的 file:line 很具体也不等于有道理；改完也不改变这三件的，拒绝，不要加层。
+- User (2026-08-16/17): **拒绝肌肉** — 见 alwaysApply `feedback-refuse-judgment`。**先判断**：真 bug（我们改坏 / 声明交付坏了）→ 修；无关 / 范围外 → 拒绝并回复让他按冻结范围 unblock。禁止对无关下一跳无限修。本 PR：skill `legado-upstream-review-sim`；默认拒端到端身份/返回跟阅读器/阅读器换源贯通/再加搜索串行框架；分类表全拒则只贴 PR 回复。
+- Upstream PR: https://github.com/LegadoTeam/legado/pull/732
+
+Book-source repair is active across this repo + `E:/Projects/legado`.
+
+- Discipline: `.cursor/rules/book-source-repair-discipline.mdc`
+- MCP SOT: `config/mcp_defaults.json`（含 `http_timeout_s` / `debug_timeout_s` / verify 超时）
+- **CLI (only):** `source-cli` — gate / diagnose / repair / probe (`--js-engine`) / migrate / hunt / site-probe / progress / ledger / closeout / retro / discover / check / queue / wave / bench / deep-wave / search-wave / goal15 / serial / source / claim / cache / parity
+- **Discovery:** `docs/guides/book-source-discovery.md` + `source-cli site-probe --preset publish`
+- **Create path:** `docs/guides/book-source-create.md`；`source push --file`（claims deep_active）；`check clear-cookies`；binary often `crates/target/debug/source-cli.exe`
+- **Cutover:** 2026-07-28 full Rust — **no Python repair scripts** in repo
+- Channel lock: `source-cli check channel`（死锁自动清；卡死用 `--force-clear`）
+- **Hang guard:** `serial --url-timeout-s 120` 默认子进程杀挂；禁长 Await 整批；心跳 `temp/full_fix/serial_heartbeat.json`；MCP 超时见 mcp_defaults.json
+- **Deep anti-stall:** `diagnose`/`repair`/**`source push`**/`LegadoMcp.debug|save|check` claim `legadoSkill/temp/full_fix/deep_active.json`；未 seal 时 `progress next` DENY；stop `check-deep-active-stop.py`（搜 sibling）+ MCP `mcp-deep-dig-claim.py`；见 discipline §5c / §14b / §21–23
+- Fix-agent paste: `docs/FIX_AGENT_PROMPT.md`
+- Never claim fixed / created without verify
+- Architecture: `docs/repair-adapter-architecture.md`
+- **Per-URL close-out (repair AND create):** ledger → `retro append` → novel trap 时 SKILL **+** harness（`skill_fix=1` 强制有效 `script_fix`）→ retrospective 短记 → **git commit** → 下一站。**不需用户提醒。**
+- Next queue: `source-cli progress next` after closeout pending passes

@@ -44,6 +44,10 @@ temp_*.json
 # build artifacts; keep them out of git when they sneak alongside sources
 /app/schemas/
 
+.cursor/*
+!.cursor/rules/
+!.cursor/skills/
+
 # BEGIN shared-cursor-rules-projections
 # Projections from E:/shared (cursor-rules + skills + agents). Commit only in that SOT repo.
 # Managed by ensure-projection-gitignore.ps1 (called from sync-rules.ps1).
