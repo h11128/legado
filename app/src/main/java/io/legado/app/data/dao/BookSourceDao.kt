@@ -9,6 +9,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import io.legado.app.constant.AppPattern
 import io.legado.app.data.entities.BookSource
+import io.legado.app.data.entities.BookSourceCheckState
 import io.legado.app.data.entities.BookSourcePart
 import io.legado.app.utils.cnCompare
 import io.legado.app.utils.splitNotBlank
@@ -267,7 +268,22 @@ interface BookSourceDao {
     }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insert(vararg bookSource: BookSource)
+    fun insertSources(vararg bookSource: BookSource)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun saveCheckStates(vararg states: BookSourceCheckState)
+
+    @Query("select * from book_source_check_states")
+    fun allCheckStates(): List<BookSourceCheckState>
+
+    @Query("select * from book_source_check_states where bookSourceUrl = :url")
+    fun getCheckState(url: String): BookSourceCheckState?
+
+    @Transaction
+    fun insert(vararg bookSource: BookSource) {
+        insertSources(*bookSource)
+        saveCheckStates(*bookSource.map { BookSourceCheckState(it.bookSourceUrl) }.toTypedArray())
+    }
 
     @Query(
         """update book_sources set bookSourceGroup = :bookSourceGroup,
@@ -283,35 +299,51 @@ interface BookSourceDao {
     )
 
     @Update
-    fun update(vararg bookSource: BookSource)
+    fun updateSources(vararg bookSource: BookSource)
 
-    @Query(
-        """update book_sources set
-        bookSourceGroup = :bookSourceGroup,
-        bookSourceComment = :bookSourceComment,
-        respondTime = :respondTime
-        where bookSourceUrl = :bookSourceUrl
-        and lastUpdateTime = :expectedLastUpdateTime
-        and ((bookSourceGroup is null and :expectedBookSourceGroup is null)
-            or bookSourceGroup = :expectedBookSourceGroup)
-        and ((bookSourceComment is null and :expectedBookSourceComment is null)
-            or bookSourceComment = :expectedBookSourceComment)
-        and respondTime = :expectedRespondTime"""
-    )
-    fun updateCheckResult(
-        bookSourceUrl: String,
-        bookSourceGroup: String?,
-        bookSourceComment: String?,
-        respondTime: Long,
-        expectedLastUpdateTime: Long,
-        expectedBookSourceGroup: String?,
-        expectedBookSourceComment: String?,
-        expectedRespondTime: Long,
-    ): Int
+    @Transaction
+    fun update(vararg bookSource: BookSource) {
+        for (source in bookSource) {
+            val current = getBookSource(source.bookSourceUrl) ?: continue
+            updateSources(source)
+            if (current.checkContent() != source.checkContent()) {
+                saveCheckStates(BookSourceCheckState(source.bookSourceUrl))
+            }
+        }
+    }
 
-    /** RespondTime-only write for successful 换源/search probes (RFC-001 §6.4). */
+    /** Commit the entire queue before starting any network request. */
+    @Transaction
+    fun beginCheck(sources: List<BookSourcePart>): List<BookSourcePart> = sources.map { selected ->
+        val current = getBookSourcePart(selected.bookSourceUrl)
+        if (current == null || current.lastUpdateTime != selected.lastUpdateTime ||
+            current.checkRevision != selected.checkRevision) {
+            selected.copy()
+        } else {
+            val state = BookSourceCheckState(selected.bookSourceUrl, sourceRevision = current.sourceRevision)
+            saveCheckStates(state)
+            selected.copy(checkStatus = state.status, checkRevision = state.revision,
+                checkedAt = 0, checkDetail = "")
+        }
+    }
+
+    @Query("""update book_source_check_states set status = :status, detail = :detail,
+        checkedAt = :checkedAt where bookSourceUrl = :url and revision = :revision and status = 'NEEDS_CHECK'""")
+    fun finishCheck(url: String, revision: String, status: String, detail: String, checkedAt: Long): Int
+
+    /** RespondTime-only write for successful 换源/search probes / check completion. */
     @Query("update book_sources set respondTime = :respondTime where bookSourceUrl = :bookSourceUrl")
     fun updateRespondTime(bookSourceUrl: String, respondTime: Long)
+
+    @Transaction
+    fun completeCheck(selected: BookSourcePart, passed: Boolean, detail: String, respondTime: Long): Boolean {
+        val updated = finishCheck(selected.bookSourceUrl, selected.checkRevision,
+            if (passed) BookSourceCheckState.PASSED else BookSourceCheckState.FAILED,
+            detail, System.currentTimeMillis())
+        if (updated == 0) return false
+        updateRespondTime(selected.bookSourceUrl, respondTime)
+        return true
+    }
 
     @Query("select * from book_sources_part where respondTime < :maxRespondTime")
     fun getPartsWithRespondTimeBelow(maxRespondTime: Long): List<BookSourcePart>
@@ -378,11 +410,11 @@ interface BookSourceDao {
         upOrder(bookSource.bookSourceUrl, bookSource.customOrder)
     }
 
-    @Query(
-        """update book_sources 
-        set bookSourceGroup = :bookSourceGroup where bookSourceUrl = :bookSourceUrl"""
-    )
-    fun upGroup(bookSourceUrl: String, bookSourceGroup: String)
+    @Transaction
+    fun upGroup(bookSourceUrl: String, bookSourceGroup: String) {
+        val current = getBookSource(bookSourceUrl) ?: return
+        if (current.bookSourceGroup != bookSourceGroup) update(current.copy(bookSourceGroup = bookSourceGroup))
+    }
 
     @Transaction
     fun upGroup(bookSources: List<BookSourcePart>) {

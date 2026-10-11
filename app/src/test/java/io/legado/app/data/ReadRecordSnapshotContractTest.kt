@@ -15,8 +15,10 @@ class ReadRecordSnapshotContractTest {
         assertTrue(record.contains("var coverUrl: String? = null"))
 
         val database = projectFile("src/main/java/io/legado/app/data/AppDatabase.kt")
-        assertTrue(database.contains("version = 105"))
-        assertTrue(database.contains("AutoMigration(from = 103, to = 105)"))
+        assertTrue(Regex("version = (\\d+)").find(database)!!.groupValues[1].toInt() >= 105)
+        val migrations = projectFile("src/main/java/io/legado/app/data/DatabaseMigrations.kt")
+        assertTrue(migrations.contains("Migration(104, 105)"))
+        assertTrue(migrations.contains("ADD COLUMN lastChapterIndex INTEGER NOT NULL DEFAULT -1"))
     }
 
     @Test
@@ -39,7 +41,7 @@ class ReadRecordSnapshotContractTest {
     fun `deletion snapshots bookshelf data and restore prefers latest record`() {
         val record = projectFile("src/main/java/io/legado/app/data/entities/ReadRecord.kt")
         assertTrue(record.contains("fun Book.saveReadRecordSnapshot()"))
-        assertTrue(record.contains("appDb.readRecordDao.getRecord(AppConst.androidId, name)"))
+        assertTrue(record.contains("appDb.readRecordDao.getRecord(AppConst.androidId, name, author)"))
 
         val book = projectFile("src/main/java/io/legado/app/data/entities/Book.kt")
         assertTrue(book.contains("saveReadRecordSnapshot()"))
@@ -54,15 +56,15 @@ class ReadRecordSnapshotContractTest {
         assertTrue(dao.contains("fun getNotShelfBooks(): List<Book>"))
 
         val restore = projectFile("src/main/java/io/legado/app/help/storage/Restore.kt")
-        assertTrue(restore.contains("current.readTime == normalizedRecord.readTime"))
-        assertTrue(restore.contains("current.lastRead < normalizedRecord.lastRead"))
+        assertTrue(restore.contains("mergeRestoredReadRecord("))
     }
 
     @Test
     fun `history backup keeps read record file enabled`() {
         val backup = projectFile("src/main/java/io/legado/app/help/storage/Backup.kt")
         assertTrue(backup.contains("addAll(listOf(\"readRecord.json\", \"searchHistory.json\"))"))
-        assertTrue(backup.contains("writeListToJson(appDb.readRecordDao.all, \"readRecord.json\""))
+        assertTrue(backup.contains("prepareReadRecordBackup(appDb.readRecordDao.all"))
+        assertTrue(backup.contains("\"readRecord.json\", backupPath"))
     }
 
     private fun projectFile(pathInApp: String): String {

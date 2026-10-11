@@ -16,6 +16,7 @@ import io.legado.app.help.IntentData
 import io.legado.app.help.config.AppConfig
 import io.legado.app.help.http.configureCheckHttpLimits
 import io.legado.app.help.http.restoreDefaultHttpLimits
+import io.legado.app.help.source.SuppressSourceNavigation
 import io.legado.app.model.BookSourceCheckRunner
 import io.legado.app.model.CheckDnsGuard
 import io.legado.app.model.CheckSource
@@ -34,8 +35,11 @@ import io.legado.app.utils.postEvent
 import io.legado.app.utils.servicePendingIntent
 import io.legado.app.utils.toastOnUi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import splitties.init.appCtx
 import splitties.systemservices.notificationManager
 import java.util.concurrent.Executors
@@ -52,7 +56,6 @@ internal fun parseCheckSourceEndpoint(domain: String): Pair<String, Int>? =
 class CheckSourceService : BaseService() {
     private data class CheckTarget(
         val selected: BookSourcePart,
-        val original: BookSource,
         val source: BookSource,
     )
 
@@ -210,7 +213,8 @@ class CheckSourceService : BaseService() {
                                 finishCount.incrementAndGet()
                                 upNotification()
                             }
-                            source.lastUpdateTime != selected.lastUpdateTime -> {
+                            source.lastUpdateTime != selected.lastUpdateTime ||
+                                appDb.bookSourceDao.getCheckState(source.bookSourceUrl)?.revision != selected.checkRevision -> {
                                 Debug.recordCheckResult(
                                     sessionId,
                                     url,
@@ -224,7 +228,7 @@ class CheckSourceService : BaseService() {
                             }
                             else -> {
                                 tokens.acquire(host, source.concurrentRate)
-                                val target = CheckTarget(selected, source.copy(), source)
+                                val target = CheckTarget(selected, source)
                                 checkOne(target, sessionId, aimd)
                             }
                         }
@@ -250,13 +254,15 @@ class CheckSourceService : BaseService() {
         sessionId: Long,
         aimd: CheckAimdLimiter,
     ) {
-        val (selected, original, source) = target
+        val (selected, source) = target
         Debug.startChecking(sessionId, source)
         val begin = System.currentTimeMillis()
-        val outcome = BookSourceCheckRunner.checkSource(
-            source = source,
-            emptyTocMessage = getString(R.string.chapter_list_empty),
-        )
+        val outcome = withContext(SuppressSourceNavigation) {
+            BookSourceCheckRunner.checkSource(
+                source = source,
+                emptyTocMessage = getString(R.string.chapter_list_empty),
+            )
+        }
         val duration = System.currentTimeMillis() - begin
         when {
             outcome.success -> {
@@ -271,17 +277,16 @@ class CheckSourceService : BaseService() {
             outcome.success,
         )
         // respondTime already encoded by BookSourceCheckRunner (RFC-001 §6.1).
-        val updated = appDb.bookSourceDao.updateCheckResult(
-            source.bookSourceUrl,
-            source.bookSourceGroup,
-            source.bookSourceComment,
-            source.respondTime,
-            selected.lastUpdateTime,
-            original.bookSourceGroup,
-            original.bookSourceComment,
-            original.respondTime,
+        currentCoroutineContext().ensureActive()
+        val detail = if (outcome.success) "" else listOf(
+            source.getInvalidGroupNames(), outcome.message,
+            if (CheckSource.wSourceComment) source.bookSourceComment
+                ?.lineSequence()?.firstOrNull { it.startsWith("// Error: ") }.orEmpty() else "",
+        ).filter { it.isNotEmpty() }.distinct().joinToString(" | ")
+        val updated = appDb.bookSourceDao.completeCheck(
+            selected, outcome.success, detail, source.respondTime,
         )
-        if (updated == 0) {
+        if (!updated) {
             val detail = "校验结果未写回：书源已变更或删除"
             Debug.updateCheckMessage(sessionId, source.bookSourceUrl, detail)
             Debug.recordCheckResult(
@@ -299,7 +304,7 @@ class CheckSourceService : BaseService() {
             Debug.recordCheckResult(
                 sessionId,
                 source.bookSourceUrl,
-                CheckSourceResult(status, outcome.message),
+                CheckSourceResult(status, detail),
             )
         }
         val done = finishCount.incrementAndGet()

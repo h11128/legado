@@ -50,8 +50,9 @@ temp_*.json
 
 # BEGIN shared-cursor-rules-projections
 # Projections from E:/shared (cursor-rules + skills + agents). Commit only in that SOT repo.
-# Managed by ensure-projection-gitignore.ps1 (called from sync-rules.ps1).
+# Managed by ensure_projection_gitignore.py (called from sync_rules.py).
 .cursor/rules/admin-elevation.mdc
+.cursor/rules/bounded-search-scope.mdc
 .cursor/rules/coding-patterns.mdc
 .cursor/rules/communication-style.mdc
 .cursor/rules/dev-tool-tips.mdc
@@ -96,7 +97,9 @@ temp_*.json
 .cursor/skills/multi-agent-coordinate/
 .cursor/skills/multi-agent-skill/
 .cursor/skills/pe-task-runner/
+.cursor/skills/pe-topology-governance/
 .cursor/skills/pre-commit-review/
+.cursor/skills/psychological-analysis-reply/
 .cursor/skills/resource-control/
 .cursor/skills/script-governance/
 .cursor/skills/stocks-intent-acceptance/

@@ -32,6 +32,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.Dispatchers.Main
 import kotlinx.coroutines.Job
+import io.legado.app.help.source.SuppressSourceNavigation
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -991,7 +992,7 @@ class ChangeChapterSourceViewModel(application: Application) :
     ) {
         contentTask?.cancel()
         contentLoading.value = true
-        contentTask = execute {
+        contentTask = execute(context = IO + SuppressSourceNavigation) {
             val bookSource = appDb.bookSourceDao.getBookSource(book.origin)
                 ?: throw NoStackTraceException("书源不存在")
             WebBook.getContentAwait(bookSource, book, chapter, nextChapterUrl, false)
@@ -1089,7 +1090,7 @@ class ChangeChapterSourceViewModel(application: Application) :
         if (batchCaching.value == true) return
         cacheCommitStarted = false
         batchCaching.value = true
-        cacheTask = execute {
+        cacheTask = execute(context = IO + SuppressSourceNavigation) {
             val bookSource = appDb.bookSourceDao.getBookSource(sourceBook.origin)
                 ?: throw NoStackTraceException("书源不存在")
             val contents = sourceChapters.map { (chapter, nextChapterUrl) ->

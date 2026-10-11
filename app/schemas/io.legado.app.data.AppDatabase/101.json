@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 101,
-    "identityHash": "c03d610378965dcf079234291e51d47e",
+    "identityHash": "943ec85410763dd6de396ba7b3c7104b",
     "entities": [
       {
         "tableName": "books",
@@ -2243,13 +2243,20 @@
       },
       {
         "tableName": "highlightRules",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `pattern` TEXT NOT NULL, `isRegex` INTEGER NOT NULL, `scope` TEXT, `isEnabled` INTEGER NOT NULL, `style` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, `timeoutMillisecond` INTEGER NOT NULL, `applyToTitle` INTEGER NOT NULL DEFAULT 0)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `uuid` TEXT NOT NULL DEFAULT '', `name` TEXT NOT NULL, `pattern` TEXT NOT NULL, `isRegex` INTEGER NOT NULL, `scope` TEXT, `isEnabled` INTEGER NOT NULL, `style` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, `timeoutMillisecond` INTEGER NOT NULL, `applyToTitle` INTEGER NOT NULL DEFAULT 0, `applyToBody` INTEGER NOT NULL DEFAULT 1)",
         "fields": [
           {
             "fieldPath": "id",
             "columnName": "id",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "uuid",
+            "columnName": "uuid",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
           },
           {
             "fieldPath": "name",
@@ -2304,163 +2311,13 @@
             "affinity": "INTEGER",
             "notNull": true,
             "defaultValue": "0"
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
-        }
-      },
-      {
-        "tableName": "change_source_chapter_probe",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`name` TEXT NOT NULL, `author` TEXT NOT NULL, `origin` TEXT NOT NULL, `chapterKey` TEXT NOT NULL, `status` TEXT NOT NULL, `score` REAL NOT NULL, `time` INTEGER NOT NULL, PRIMARY KEY(`name`, `author`, `origin`, `chapterKey`))",
-        "fields": [
-          {
-            "fieldPath": "name",
-            "columnName": "name",
-            "affinity": "TEXT",
-            "notNull": true
           },
           {
-            "fieldPath": "author",
-            "columnName": "author",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "origin",
-            "columnName": "origin",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "chapterKey",
-            "columnName": "chapterKey",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "status",
-            "columnName": "status",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "score",
-            "columnName": "score",
-            "affinity": "REAL",
-            "notNull": true
-          },
-          {
-            "fieldPath": "time",
-            "columnName": "time",
+            "fieldPath": "applyToBody",
+            "columnName": "applyToBody",
             "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "name",
-            "author",
-            "origin",
-            "chapterKey"
-          ]
-        },
-        "indices": [
-          {
-            "name": "index_change_source_chapter_probe_time",
-            "unique": false,
-            "columnNames": [
-              "time"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_change_source_chapter_probe_time` ON `${TABLE_NAME}` (`time`)"
-          },
-          {
-            "name": "index_change_source_chapter_probe_name_author_chapterKey",
-            "unique": false,
-            "columnNames": [
-              "name",
-              "author",
-              "chapterKey"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_change_source_chapter_probe_name_author_chapterKey` ON `${TABLE_NAME}` (`name`, `author`, `chapterKey`)"
-          }
-        ]
-      },
-      {
-        "tableName": "book_review_bindings",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `contentBookUrl` TEXT NOT NULL, `contentName` TEXT NOT NULL, `contentAuthor` TEXT NOT NULL, `contentOrigin` TEXT NOT NULL, `providerSourceUrl` TEXT NOT NULL, `providerBookUrl` TEXT NOT NULL, `providerName` TEXT NOT NULL, `providerAuthor` TEXT NOT NULL, `bindMode` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL)",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "contentBookUrl",
-            "columnName": "contentBookUrl",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "contentName",
-            "columnName": "contentName",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "contentAuthor",
-            "columnName": "contentAuthor",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "contentOrigin",
-            "columnName": "contentOrigin",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "providerSourceUrl",
-            "columnName": "providerSourceUrl",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "providerBookUrl",
-            "columnName": "providerBookUrl",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "providerName",
-            "columnName": "providerName",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "providerAuthor",
-            "columnName": "providerAuthor",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "bindMode",
-            "columnName": "bindMode",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
-            "affinity": "INTEGER",
-            "notNull": true
+            "notNull": true,
+            "defaultValue": "1"
           }
         ],
         "primaryKey": {
@@ -2471,32 +2328,13 @@
         },
         "indices": [
           {
-            "name": "index_book_review_bindings_contentBookUrl",
+            "name": "index_highlightRules_uuid",
             "unique": true,
             "columnNames": [
-              "contentBookUrl"
+              "uuid"
             ],
             "orders": [],
-            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_book_review_bindings_contentBookUrl` ON `${TABLE_NAME}` (`contentBookUrl`)"
-          },
-          {
-            "name": "index_book_review_bindings_contentName_contentAuthor",
-            "unique": false,
-            "columnNames": [
-              "contentName",
-              "contentAuthor"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_book_review_bindings_contentName_contentAuthor` ON `${TABLE_NAME}` (`contentName`, `contentAuthor`)"
-          },
-          {
-            "name": "index_book_review_bindings_providerSourceUrl",
-            "unique": false,
-            "columnNames": [
-              "providerSourceUrl"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_book_review_bindings_providerSourceUrl` ON `${TABLE_NAME}` (`providerSourceUrl`)"
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_highlightRules_uuid` ON `${TABLE_NAME}` (`uuid`)"
           }
         ]
       }
@@ -2509,7 +2347,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c03d610378965dcf079234291e51d47e')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '943ec85410763dd6de396ba7b3c7104b')"
     ]
   }
 }

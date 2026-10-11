@@ -57,6 +57,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Dispatchers.IO
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.withContext
+import io.legado.app.help.source.SuppressSourceNavigation
+import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
@@ -852,7 +855,7 @@ open class ChangeBookSourceViewModel(application: Application) : BaseViewModel(a
     private fun search(httpLimitsEpoch: Int, operation: Long) {
         val parts = bookSourceParts.toList()
         val parallelism = threadCount()
-        task = viewModelScope.launch(searchPool!!) {
+        task = viewModelScope.launch(searchPool!! + SuppressSourceNavigation) {
             supervisorScope {
                 AskSourcePrefetch.emitSources(parts).onStart {
                     searchStateData.postValue(true)
@@ -1881,7 +1884,7 @@ open class ChangeBookSourceViewModel(application: Application) : BaseViewModel(a
         val httpLimitsEpoch = raiseHttpLimitsForSearch()
         completedProbeCount.set(0)
         searchHitCount.set(books.size)
-        task = viewModelScope.launch(searchPool!!) {
+        task = viewModelScope.launch(searchPool!! + SuppressSourceNavigation) {
             flow {
                 for (searchBook in books) {
                     emit(searchBook)
@@ -2000,7 +2003,7 @@ open class ChangeBookSourceViewModel(application: Application) : BaseViewModel(a
         changeSourceTask?.cancel()
         changeSourceCancelable.value = true
         changeSourceLoading.value = true
-        changeSourceTask = execute {
+        changeSourceTask = execute(context = IO + SuppressSourceNavigation) {
             if (book.isWebFile) {
                 val source = appDb.bookSourceDao.getBookSource(book.origin)
                     ?: throw NoStackTraceException("书源不存在")
@@ -2040,17 +2043,18 @@ open class ChangeBookSourceViewModel(application: Application) : BaseViewModel(a
         changeSourceLoading.value = false
         changeSourceCancelable.value = true
     }
-    suspend fun getToc(book: Book): Result<Pair<List<BookChapter>, BookSource>> {
-        return runCatchingCancellable {
-            val source = appDb.bookSourceDao.getBookSource(book.origin)
-                ?: throw NoStackTraceException("书源不存在")
-            if (book.tocUrl.isEmpty()) {
-                WebBook.getBookInfoAwait(source, book)
+    suspend fun getToc(book: Book): Result<Pair<List<BookChapter>, BookSource>> =
+        withContext(SuppressSourceNavigation) {
+            runCatchingCancellable {
+                val source = appDb.bookSourceDao.getBookSource(book.origin)
+                    ?: throw NoStackTraceException("书源不存在")
+                if (book.tocUrl.isEmpty()) {
+                    WebBook.getBookInfoAwait(source, book)
+                }
+                val toc = WebBook.getChapterListAwait(source, book).getOrThrow()
+                Pair(toc, source)
             }
-            val toc = WebBook.getChapterListAwait(source, book).getOrThrow()
-            Pair(toc, source)
         }
-    }
 
     fun disableSource(searchBook: SearchBook) {
         execute {
@@ -2106,7 +2110,7 @@ open class ChangeBookSourceViewModel(application: Application) : BaseViewModel(a
         changeSourceTask?.cancel()
         changeSourceCancelable.value = false
         changeSourceLoading.value = true
-        changeSourceTask = execute {
+        changeSourceTask = execute(context = IO + SuppressSourceNavigation) {
             currentResults().forEach {
                 if (it.origin != deleteAfterChange.origin && it.type == bookType) {
                     val book = it.toBook()

@@ -43,7 +43,7 @@ class BottomWebViewDialogLifecycleContractTest {
 
         assertTrue(fields.contains("private var pooledWebView: PooledWebView? = null"))
         assertTrue(fields.contains("get() = checkNotNull(pooledWebView).realWebView"))
-        assertFalse(source.contains("override fun onAttach"))
+        assertFalse(source.contains("override fun onAttach("))
 
         val acquire = onViewCreated.indexOf("pooledWebView = WebViewPool.acquire(requireContext())")
         val resetHistory = onViewCreated.indexOf("needClearHistory = true", acquire)
@@ -121,6 +121,39 @@ class BottomWebViewDialogLifecycleContractTest {
         assertTrue(fields.contains("BottomSheetBehavior.from(sheet)"))
         assertFalse(fields.contains("private val bottomSheet by lazy"))
         assertFalse(fields.contains("private val behavior by lazy"))
+    }
+
+    @Test
+    fun `browser dialog uses the edge to edge bottom sheet theme`() {
+        val theme = section("override fun getTheme", "@Suppress(\"DEPRECATION\")")
+        val styles = projectFile("src/main/res/values/styles.xml").readText()
+
+        assertTrue(theme.contains("R.style.ThemeOverlay_Legado_BottomWebViewDialog"))
+        assertTrue(styles.contains("name=\"ThemeOverlay.Legado.BottomWebViewDialog\""))
+        assertTrue(styles.contains("<item name=\"android:windowIsFloating\">false</item>"))
+        assertTrue(
+            styles.contains(
+                "parent=\"Theme.Design.BottomSheetDialog\""
+            )
+        )
+        assertTrue(styles.contains("<item name=\"enableEdgeToEdge\">true</item>"))
+        assertTrue(styles.contains("<item name=\"paddingBottomSystemWindowInsets\">true</item>"))
+        assertTrue(styles.contains("<item name=\"paddingLeftSystemWindowInsets\">true</item>"))
+        assertTrue(styles.contains("<item name=\"paddingRightSystemWindowInsets\">true</item>"))
+        assertTrue(styles.contains("<item name=\"paddingTopSystemWindowInsets\">true</item>"))
+    }
+
+    @Test
+    fun `browser back callback registers after Material attaches and is removed with its window`() {
+        val create = section("override fun onCreateDialog", "override fun onStart")
+        assertTrue(create.indexOf("super.onAttachedToWindow()") <
+            create.indexOf("onBackPressedDispatcher.addCallback { navigateBack() }"))
+        assertTrue(create.contains("backCallback?.remove()"))
+        assertTrue(create.contains("super.onDetachedFromWindow()"))
+        assertFalse(source.contains("setOnKeyListener"))
+        val setConfig = section("private fun setConfig", "private fun reapplyConfiguredHeight")
+        assertTrue(setConfig.contains("dialog.setCanceledOnTouchOutside(touchOutside)"))
+        assertFalse(setConfig.contains("isCancelable = touchOutside"))
     }
 
     @Test

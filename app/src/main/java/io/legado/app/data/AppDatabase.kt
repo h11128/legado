@@ -15,6 +15,7 @@ import io.legado.app.data.dao.BookDao
 import io.legado.app.data.dao.BookGroupDao
 import io.legado.app.data.dao.BookHighlightDao
 import io.legado.app.data.dao.BookReviewBindingDao
+import io.legado.app.data.dao.BookMemoDao
 import io.legado.app.data.dao.BookSourceDao
 import io.legado.app.data.dao.BookmarkDao
 import io.legado.app.data.dao.AutoTaskRuleDao
@@ -41,7 +42,9 @@ import io.legado.app.data.entities.BookChapter
 import io.legado.app.data.entities.BookGroup
 import io.legado.app.data.entities.BookHighlight
 import io.legado.app.data.entities.BookReviewBinding
+import io.legado.app.data.entities.BookMemo
 import io.legado.app.data.entities.BookSource
+import io.legado.app.data.entities.BookSourceCheckState
 import io.legado.app.data.entities.BookSourcePart
 import io.legado.app.data.entities.Bookmark
 import io.legado.app.data.entities.AutoTaskRule
@@ -78,15 +81,15 @@ val appDb by lazy {
 }
 
 @Database(
-    version = 105,
+    version = 112,
     exportSchema = true,
     entities = [Book::class, BookGroup::class, BookSource::class, BookChapter::class,
         ReplaceRule::class, SearchBook::class, SearchKeyword::class, Cookie::class,
         RssSource::class, Bookmark::class, RssArticle::class, RssReadRecord::class,
         RssStar::class, TxtTocRule::class, ReadRecord::class, HttpTTS::class, Cache::class,
         RuleSub::class, DictRule::class, KeyboardAssist::class, Server::class,
-        AutoTaskRule::class, BookHighlight::class, HighlightRule::class,
-        ChangeSourceChapterProbe::class, BookReviewBinding::class],
+        AutoTaskRule::class, BookHighlight::class, HighlightRule::class, BookSourceCheckState::class,
+        BookMemo::class, ChangeSourceChapterProbe::class, BookReviewBinding::class],
     views = [BookSourcePart::class],
     autoMigrations = [
         AutoMigration(from = 43, to = 44),
@@ -146,12 +149,10 @@ val appDb by lazy {
         AutoMigration(from = 97, to = 98),
         AutoMigration(from = 98, to = 99, spec = DatabaseMigrations.Migration_98_99::class),
         AutoMigration(from = 99, to = 100),
-        AutoMigration(from = 100, to = 101),
-        // 101 -> 102 is handled by the explicit DatabaseMigrations.migration_101_102
-        // (custom SQL to rebuild book_review_bindings with a new unique constraint);
-        // no AutoMigration here to avoid a duplicate/conflicting migration path.
+        AutoMigration(from = 101, to = 102, spec = DatabaseMigrations.Migration_101_102::class),
         AutoMigration(from = 102, to = 103),
-        AutoMigration(from = 103, to = 105)
+        AutoMigration(from = 103, to = 104),
+        AutoMigration(from = 110, to = 111)
     ]
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -160,6 +161,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract val bookDao: BookDao
     abstract val bookGroupDao: BookGroupDao
     abstract val bookHighlightDao: BookHighlightDao
+    abstract val bookMemoDao: BookMemoDao
     abstract val highlightRuleDao: HighlightRuleDao
     abstract val bookSourceDao: BookSourceDao
     abstract val bookChapterDao: BookChapterDao
