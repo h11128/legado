@@ -20,7 +20,7 @@ Scripts:
 
 Debug package: `com.legado.app.debug` (override `LEGADO_DEBUG_PKG`)
 
-<!-- Mirror: E:/shared-skills/legado-change-source-test/ ; .cursor/skills/ (local exclude) -->
+<!-- Mirror: E:/Projects/agent-harness/rules/legado-change-source-test/ ; .cursor/skills/ (local exclude) -->
 
 ## Gate (MUST)
 
